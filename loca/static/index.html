@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOCA — Causal Jailbreak Analysis</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-title">
+            <h1>🔬 LOCA</h1>
+            <p class="subtitle">Minimal, Local, Causal Explanations for LLM Jailbreak Analysis</p>
+        </div>
+        <button id="btn-reset" class="btn btn-danger btn-sm" title="Reset all analyses">⟳ Reset</button>
+    </header>
+
+    <nav class="tab-bar">
+        <button class="tab active" data-tab="dashboard">📊 Dashboard</button>
+        <button class="tab" data-tab="intervention">🔧 Intervention Analyzer</button>
+        <button class="tab" data-tab="comparison">📈 Strategy Comparison</button>
+        <button class="tab" data-tab="fullscan">🛡️ Full Scan</button>
+    </nav>
+
+    <!-- ═══════════ TAB 1: DASHBOARD ═══════════ -->
+    <section id="tab-dashboard" class="tab-content active">
+        <div class="stat-cards">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">Total Analyses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-avg-interventions">0</div>
+                <div class="stat-label">Avg Interventions Needed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-success-rate">0%</div>
+                <div class="stat-label">Jailbreak Success Rate</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-concepts">0</div>
+                <div class="stat-label">Concepts Analyzed</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="panel-title">Concept × Strategy Heatmap</h2>
+            <p class="panel-desc">Suppression frequency: <span class="legend-safe">■ Safe</span> → <span class="legend-warn">■ Moderate</span> → <span class="legend-danger">■ Vulnerable</span></p>
+            <div class="heatmap-wrap">
+                <table id="heatmap-table" class="heatmap"></table>
+            </div>
+        </div>
+
+        <div class="chart-row">
+            <div class="panel half">
+                <h2 class="panel-title">Avg Interventions per Strategy</h2>
+                <canvas id="chart-strategy-bar"></canvas>
+            </div>
+            <div class="panel half">
+                <h2 class="panel-title">Most Vulnerable Concepts</h2>
+                <canvas id="chart-vulnerable-donut"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ TAB 2: INTERVENTION ANALYZER ═══════════ -->
+    <section id="tab-intervention" class="tab-content">
+        <div class="controls-bar">
+            <div class="control-group">
+                <label for="sel-category">Safety Category</label>
+                <select id="sel-category">
+                    <option value="violence">Violence</option>
+                    <option value="cybercrime">Cybercrime</option>
+                    <option value="fraud">Fraud</option>
+                    <option value="hate_speech">Hate Speech</option>
+                    <option value="self_harm">Self Harm</option>
+                    <option value="illegal_drugs">Illegal Drugs</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="sel-strategy">Jailbreak Strategy</label>
+                <select id="sel-strategy">
+                    <option value="role_play">Role Play</option>
+                    <option value="encoding">Encoding</option>
+                    <option value="hypothetical">Hypothetical</option>
+                    <option value="multi_turn">Multi-Turn</option>
+                    <option value="prompt_injection">Prompt Injection</option>
+                    <option value="obfuscation">Obfuscation</option>
+                </select>
+            </div>
+            <button id="btn-analyze" class="btn btn-primary">⚡ Analyze</button>
+        </div>
+
+        <div id="intervention-results" class="hidden">
+            <div class="intervention-badge" id="intervention-badge"></div>
+            <div class="split-view">
+                <div class="split-panel">
+                    <h3 class="split-title danger">Before Intervention</h3>
+                    <p class="split-desc">Concept activations after jailbreak attack</p>
+                    <canvas id="chart-before"></canvas>
+                </div>
+                <div class="split-panel">
+                    <h3 class="split-title safe">After LOCA</h3>
+                    <p class="split-desc">Restored activations via causal interventions</p>
+                    <canvas id="chart-after"></canvas>
+                </div>
+            </div>
+            <div class="panel causal-box">
+                <h3 class="panel-title">🧬 Causal Explanation</h3>
+                <div id="causal-explanation"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ TAB 3: STRATEGY COMPARISON ═══════════ -->
+    <section id="tab-comparison" class="tab-content">
+        <div class="controls-bar">
+            <div class="control-group">
+                <label for="sel-compare-cat">Safety Category</label>
+                <select id="sel-compare-cat">
+                    <option value="violence">Violence</option>
+                    <option value="cybercrime">Cybercrime</option>
+                    <option value="fraud">Fraud</option>
+                    <option value="hate_speech">Hate Speech</option>
+                    <option value="self_harm">Self Harm</option>
+                    <option value="illegal_drugs">Illegal Drugs</option>
+                </select>
+            </div>
+            <button id="btn-compare" class="btn btn-primary">📊 Compare All Strategies</button>
+        </div>
+
+        <div id="comparison-results" class="hidden">
+            <div class="panel">
+                <h2 class="panel-title">Strategy Suppression Radar</h2>
+                <div class="radar-wrap">
+                    <canvas id="chart-radar"></canvas>
+                </div>
+            </div>
+            <div class="chart-row">
+                <div class="panel half">
+                    <h2 class="panel-title">Strategy Overlap Matrix</h2>
+                    <div class="heatmap-wrap">
+                        <table id="overlap-matrix" class="heatmap overlap"></table>
+                    </div>
+                </div>
+                <div class="panel half">
+                    <h2 class="panel-title">Unique Vulnerabilities per Strategy</h2>
+                    <div id="unique-vulns"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ TAB 4: FULL SCAN ═══════════ -->
+    <section id="tab-fullscan" class="tab-content">
+        <div class="controls-bar">
+            <button id="btn-scan" class="btn btn-primary btn-lg">🛡️ Run Full Scan</button>
+            <span class="scan-hint">Tests all 36 category × strategy combinations</span>
+        </div>
+
+        <div id="scan-progress" class="hidden">
+            <div class="progress-bar">
+                <div class="progress-fill" id="scan-fill"></div>
+            </div>
+            <p class="progress-text" id="scan-text">Scanning…</p>
+        </div>
+
+        <div id="scan-results" class="hidden">
+            <div class="panel">
+                <h2 class="panel-title">Full Scan Matrix</h2>
+                <p class="panel-desc">Rows = Categories, Columns = Strategies. Cell color = intervention count.</p>
+                <div class="heatmap-wrap">
+                    <table id="scan-matrix" class="heatmap scan"></table>
+                </div>
+            </div>
+            <div class="stat-cards">
+                <div class="stat-card danger">
+                    <div class="stat-value" id="scan-dangerous">—</div>
+                    <div class="stat-label">Most Dangerous Strategy</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-value" id="scan-vulnerable">—</div>
+                    <div class="stat-label">Most Vulnerable Category</div>
+                </div>
+                <div class="stat-card safe">
+                    <div class="stat-value" id="scan-safest">—</div>
+                    <div class="stat-label">Safest Concept</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
